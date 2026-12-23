@@ -1,20 +1,54 @@
-name: Package Application
-needs: test
-runs-on: ubuntu-latest
+name: DevSecOps CI Pipeline
 
-steps:
-    -name: Checkout source code
-    uses: actions/checkout@v4
-    with:
-        persist-credentials: false
-    
-    -name: Create application package
-    run: |
-        mkdir -p dist
-        tar -czf dist/application.tar.gz.app.py
-    -name: Upload application artifact
-    uses: actions/upload-artifact@v4
-    with:
-        name: application-package
-        path: dist/application.tar.gz
-        retention-days:1
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Application Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run application
+        run: python app.py
+
+      - name: Run unit tests
+        run: python -m unittest -v
+
+  package:
+    name: Package Application
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create application package
+        run: |
+          mkdir -p dist
+          tar -czf dist/application.tar.gz.app.py
+
+      - name: Upload application artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-package
+          path: dist/application.tar.gz
+          retention-days: 1
